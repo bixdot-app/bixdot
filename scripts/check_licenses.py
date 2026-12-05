@@ -58,6 +58,7 @@ SYNONYMS = {
     "3-CLAUSE BSD LICENSE": "BSD-3-Clause",
     "NEW BSD LICENSE": "BSD-3-Clause",
     "PYTHON SOFTWARE FOUNDATION LICENSE": "PSF-2.0",
+    "PSFL": "PSF-2.0",                                 # abbreviation pip-licenses reports for the same licence
     "HISTORICAL PERMISSION NOTICE AND DISCLAIMER (HPND)": "HPND",
     "ISC LICENSE (ISCL)": "ISC",
 }
@@ -73,6 +74,13 @@ EXCEPTIONS = {
     "pypdfium2": "BSD-3-Clause, Apache-2.0, dependency licenses",
     "tld": "MPL-1.1 OR GPL-2.0-only OR LGPL-2.1-or-later (MPL-1.1 option used)",
     "certifi": "Mozilla Public License 2.0 (MPL 2.0)",
+    # Not a declared dependency of anything in requirements.txt — bundled
+    # into every fresh venv by Python's own bootstrap tooling (ensurepip),
+    # not pulled in by project code, and never imported by the shipped
+    # PyInstaller backend. Ships no License/Classifier/License-Expression
+    # metadata as of 79.x; MIT confirmed directly against its own LICENSE
+    # file (github.com/pypa/setuptools/blob/main/LICENSE), not assumed.
+    "setuptools": "MIT (unlabeled in package metadata — verified via source)",
 }
 
 
