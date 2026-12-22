@@ -1373,6 +1373,50 @@ licenses` re-run locally reports `advisories ok, licenses ok` (was
 tests (named reason, logged in this register) pass against all three new
 entries without modification.
 
+### BXD-032 — pillow CVE-2026-137940, first pip-audit exception (new class)
+**Severity:** LOW · **Control:** BXD-003/BXD-015's pip-audit gate · **Status:** ✅ FIXED (reviewed exception, not a code fix) · **Enforcing test:** `tests/test_constraints.py::test_S_2_pip_audit_not_swallowed`
+
+**Evidence** — the 2026-12-22 `daily-security-audit.yml` run failed:
+`pip-audit -r requirements.txt --fix` could not resolve **CVE-2026-137940**
+(`pillow` 13.0.0, aka GHSA-rr9w-vmjp-9cg9) because no fix version exists —
+confirmed independently against PyPI (`pip index versions pillow` → `13.0.0`
+is the latest release; `INSTALLED`/`LATEST` match).
+
+**The vulnerability** — a CWE-190 integer-overflow DoS: `PIL.ImageMath`'s
+`DIV_I`/`MOD_I` macros (`src/_imagingmath.c:86,89`) guard against a zero
+divisor but not `INT32_MIN / -1` or `INT32_MIN % -1`, which overflow and
+raise `SIGFPE`. Reaching it requires (1) a mode-`I` (signed 32-bit) image,
+obtainable from a crafted TIFF with `SampleFormat=2`/`BitsPerSample=32`,
+and (2) an explicit `ImageMath.eval`/`lambda_eval` divide or modulo against
+it with a `-1` operand — `Image.open()` alone never triggers it.
+
+**Checked before excepting, not assumed** — this is the **first pip-audit
+exception this project has ever needed** (distinct from the cargo-advisory
+`[advisories] ignore` mechanism BXD-019/030/031 established in
+`deny.toml`); `pip-audit` has its own `--ignore-vuln <ID>` flag for exactly
+this case. Verified unreachable: `grep -rn "PIL\|ImageMath" core/` returns
+nothing — `core/` never imports Pillow directly. `pillow` is purely
+transitive (pulled in by the `markitdown`/`pdfplumber` document-skill
+stack per the existing `requirements.txt` comment on that line). Searched
+every installed package's site-packages tree for `ImageMath` — the only
+hit is Pillow's own `RECORD` metadata file; no dependency (`markitdown`,
+`pdfplumber`, `python-pptx`, `openpyxl`, `pypdfium2`) calls
+`PIL.ImageMath` anywhere.
+
+**Fix** — `--ignore-vuln CVE-2026-137940` added to every `pip-audit`
+invocation in both `ci.yml` and `daily-security-audit.yml` (the CVE-check,
+the dry-run preview, the real `--fix`, and the `pip_audit_verify` step),
+each with an inline comment pointing here. Must be removed the moment
+`pillow` ships a fix version — this is not a permanent allowlist entry the
+way the cargo advisories are; re-check on the next audit failure that
+names `pillow` with a different CVE ID before assuming this exception
+still applies.
+
+**Enforcing test** — `tests/test_constraints.py::test_S_2_pip_audit_not_swallowed`
+still passes (the added flag is not `|| true`); local re-run of
+`pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940` reports
+"No known vulnerabilities found, 1 ignored" (was a failing exit code).
+
 ---
 
 ## Fix order
