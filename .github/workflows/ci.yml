@@ -37,7 +37,10 @@ jobs:
       - name: pip-audit — Dependency vulnerability scan
         run: |
           pip install -r requirements.txt
-          pip-audit -r requirements.txt
+          # BXD-032: CVE-2026-137940 (pillow) has no fix version upstream and
+          # the vulnerable code path (PIL.ImageMath) is never reached — see
+          # docs/governance/01_FINDINGS_REGISTER.md.
+          pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
         # Scoped to requirements.txt only — avoids false positives from CI tooling (semgrep etc.)
 
       - name: Prod requirements must stay GPL-free

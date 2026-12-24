@@ -88,11 +88,15 @@ jobs:
         run: pip install -r requirements.txt -r requirements-dev.txt
 
       # ── 1. CVE Audit ────────────────────────────────────────────────────────
+      # BXD-032: --ignore-vuln CVE-2026-137940 (pillow) — no fix version exists
+      # upstream (pillow 13.0.0 is latest on PyPI) and the vulnerable code path
+      # (PIL.ImageMath divide/modulo against a mode-"I" image) is never called
+      # anywhere in core/ or its transitive deps. See 01_FINDINGS_REGISTER.md.
       - name: pip-audit — check for CVEs
         id: pip_audit
         run: |
           set +e
-          pip-audit -r requirements.txt -f json -o pip-audit-report.json
+          pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940 -f json -o pip-audit-report.json
           EXIT=$?
           set -e
 
@@ -115,12 +119,12 @@ jobs:
         if: steps.pip_audit.outputs.cve_found == 'true'
         run: |
           # Preview only — informational, never gates.
-          pip-audit -r requirements.txt --fix --dry-run 2>&1 || true
+          pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940 --fix --dry-run 2>&1 || true
 
           # The real fix. NOT wrapped in `|| true`: if pip-audit cannot resolve a
           # CVE, this step fails and the job fails with it (BXD-003 / BXD-015).
           # A green run must mean "clean", not "we tried".
-          pip-audit -r requirements.txt --fix
+          pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940 --fix
 
           # Sync requirements.txt with what was actually upgraded
           pip freeze | grep -F -f <(grep -v '^#' requirements.txt | sed 's/[>=<].*//' | tr '[:upper:]' '[:lower:]') \
@@ -168,7 +172,7 @@ jobs:
         id: pip_audit_verify
         run: |
           set +e
-          pip-audit -r requirements.txt
+          pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
           EXIT=$?
           set -e
 
