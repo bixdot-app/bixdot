@@ -1373,6 +1373,17 @@ licenses` re-run locally reports `advisories ok, licenses ok` (was
 tests (named reason, logged in this register) pass against all three new
 entries without modification.
 
+> **2026-12-28 correction** — these three ignore entries were removed from
+> `deny.toml`. BXD-033 found that `notify-rust` released `4.19.1` in the
+> interim, which pulls `zbus 6.9.0` directly — the exact upgrade this
+> finding's own "checked before ignoring" section had ruled out for
+> `notify-rust 4.18.2`. `zvariant`/`zbus_names`/`zvariant_derive` no longer
+> appear in `Cargo.lock` at all (merged into `zbus` since `6.0.0`, as this
+> entry already noted), so `cargo deny check` now reports
+> "no crate matched advisory criteria" for all three IDs. This finding stays
+> here per this register's own "never deleted, only marked fixed" rule — the
+> exception it documents was correct for the dependency graph at the time.
+
 ### BXD-032 — pillow CVE-2026-137940, first pip-audit exception (new class)
 **Severity:** LOW · **Control:** BXD-003/BXD-015's pip-audit gate · **Status:** ✅ FIXED (reviewed exception, not a code fix) · **Enforcing test:** `tests/test_constraints.py::test_S_2_pip_audit_not_swallowed`
 
@@ -1416,6 +1427,49 @@ still applies.
 still passes (the added flag is not `|| true`); local re-run of
 `pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940` reports
 "No known vulnerabilities found, 1 ignored" (was a failing exit code).
+
+### BXD-033 — zbus RUSTSEC-2026-0724 (real fix), and BXD-031 goes stale
+**Severity:** LOW · **Control:** BXD-006/BXD-019's cargo advisory gate · **Status:** ✅ FIXED (real dependency bump, not an exception) · **Enforcing test:** `cargo deny check advisories licenses`
+
+**Evidence** — the 2026-12-28 `daily-security-audit.yml` run failed on the
+same `main` commit that passed the two previous days: `cargo deny check
+advisories` reported **RUSTSEC-2026-0724** against `zbus 5.17.0`
+(`src-tauri/Cargo.lock:483`) — a newly-published advisory, not a regression
+from anything in this repo. A message with an unrecognized D-Bus header
+field can cut the program off from the bus permanently (any local user can
+trigger it against a system-bus service); fixed upstream by ignoring such
+fields, first shipped in `zbus 6.0.0`, hardened further by `6.9.0`.
+
+**Checked before fixing, not assumed** — `notify-rust` (the same
+`tauri-plugin-notification` → `notify-rust` → `zbus` path BXD-031
+documented as stuck on `zbus 5.17.0`) has since released **`4.19.1`**
+(BXD-031's investigation, under two months ago, only found `4.18.2`).
+`cargo update -p notify-rust --precise 4.19.1` pulls `zbus 5.17.0 → 6.9.0`
+directly — the exact upgrade BXD-031 checked for and ruled out at the time.
+Confirmed with `cargo check` (after installing the Linux GTK/webkit2gtk/
+libsoup dev packages this container didn't have, and the `../dist-backend`
+placeholder binary `docs/RELEASING.md`/`CLAUDE.md` §19 already documents
+needing): the full dependency graph compiles clean with the bump, including
+`tray-icon`/`tauri-plugin-notification` on the Linux backend.
+
+**A second-order effect**: `zvariant`, `zbus_names`, and `zvariant_derive`
+— the three crates BXD-031 ignored as unmaintained (RUSTSEC-2026-0370/
+0371/0372) — are gone from `Cargo.lock` entirely, merged into `zbus` itself
+at `6.0.0` as BXD-031's own text predicted. `cargo deny check` now reports
+"no crate matched advisory criteria" for all three, so those three ignore
+entries in `deny.toml` are removed (BXD-031 itself amended with a dated
+correction, not deleted, per this register's own rule).
+
+**Fix** — `cargo update -p notify-rust --precise 4.19.1` (bumps `Cargo.lock`
+only; `Cargo.toml` doesn't pin `notify-rust` directly, so no manifest
+change). The three now-stale BXD-031 entries removed from `deny.toml`'s
+`[advisories] ignore` list.
+
+**Enforcing test** — `cargo deny check advisories licenses` reports
+`advisories ok, licenses ok` (was `advisories FAILED` on RUSTSEC-2026-0724);
+`cargo check` (with the Linux native-build dependencies installed) compiles
+without error; `tests/test_cargo_license_gate.py`'s two structural tests
+pass against the trimmed ignore list.
 
 ---
 

@@ -142,20 +142,11 @@ ignore = [
     { id = "RUSTSEC-2026-0429", reason = "zip — process abort on a symlink entry with a large declared size, transitive via tauri-plugin-updater, no safe upgrade without a larger tauri-core bump — BXD-030" },
     { id = "RUSTSEC-2026-0545", reason = "zip — AES authentication-code check bypassed on truncated/empty entries, transitive via tauri-plugin-updater; by_name_decrypt/aes-crypto path is never called here — BXD-030" },
     { id = "RUSTSEC-2026-0548", reason = "zip — ZipStreamReader local-header name can differ from central directory, transitive via tauri-plugin-updater; ZipStreamReader is never used here, only ZipArchive — BXD-030" },
-    # BXD-031: back to the BXD-019 class — "unmaintained", not an active
-    # vulnerability, every one saying "No safe upgrade is available!" — but
-    # via a path BXD-019 never saw: notify-rust (the Linux D-Bus notification
-    # backend) -> zbus 5.17.0 -> {zbus_names, zvariant, zvariant_derive}, all
-    # three merged into zbus itself starting at 6.0.0. Pulled in by
-    # tauri-plugin-notification 2.3.3 (the latest stable release; only the
-    # 3.0.0-alpha line would move off zbus 5.x). Checked before ignoring:
-    # bumping notify-rust to its latest patch (4.18.2) does not touch this —
-    # that patch only updates the Windows backend (tauri-winrt-notification),
-    # confirming no upgrade exists at the application-dependency level either,
-    # not just within zbus_names/zvariant/zvariant_derive themselves.
-    { id = "RUSTSEC-2026-0370", reason = "zvariant — unmaintained, transitive via tauri-plugin-notification/notify-rust/zbus, no safe upgrade — BXD-031" },
-    { id = "RUSTSEC-2026-0371", reason = "zbus_names — unmaintained, transitive via tauri-plugin-notification/notify-rust/zbus, no safe upgrade — BXD-031" },
-    { id = "RUSTSEC-2026-0372", reason = "zvariant_derive — unmaintained, transitive via tauri-plugin-notification/notify-rust/zbus, no safe upgrade — BXD-031" },
+    # BXD-031 (RUSTSEC-2026-0370/0371/0372, zvariant/zbus_names/zvariant_derive
+    # unmaintained-crate advisories) was REMOVED by BXD-033: notify-rust 4.19.1
+    # now pulls zbus 6.9.0 directly, and those three crates were merged into
+    # zbus itself at 6.0.0 — `cargo deny check` no longer even matches them
+    # ("no crate matched advisory criteria"). See 01_FINDINGS_REGISTER.md.
 ]
 # If this is true, then cargo deny will use the git executable to fetch advisory database.
 # If this is false, then it uses a built-in git library.
