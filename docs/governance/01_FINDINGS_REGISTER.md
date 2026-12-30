@@ -1471,6 +1471,36 @@ change). The three now-stale BXD-031 entries removed from `deny.toml`'s
 without error; `tests/test_cargo_license_gate.py`'s two structural tests
 pass against the trimmed ignore list.
 
+### BXD-034 — zbus RUSTSEC-2026-0740, a second real fix within 48 hours
+**Severity:** LOW · **Control:** BXD-006/BXD-019's cargo advisory gate · **Status:** ✅ FIXED (real dependency bump, not an exception) · **Enforcing test:** `cargo deny check advisories licenses`
+
+**Evidence** — the 2026-12-30 `daily-security-audit.yml` run failed on the
+commit that merged BXD-033's `zbus 6.9.0` bump: `cargo deny check
+advisories` reported **RUSTSEC-2026-0740** against that same `zbus 6.9.0`
+(`src-tauri/Cargo.lock:473`) — published after BXD-033 landed, not a
+regression it introduced. A single D-Bus message from any peer can make a
+service allocate up to 3 GiB (a 1 MiB method call, affects both zbus 5 and
+6), end its bus connection if the bus forwards a message `zbus` rejects as
+invalid, or panic the program on certain struct conversions — any local
+user can trigger this against a system-bus service, root included.
+
+**Checked before fixing, not assumed** — the advisory names a real fix:
+`^5.19.2 OR >=6.10.0`. `cargo update -p zbus --precise 6.10.0` resolves
+cleanly with no other crate needing a bump beyond its own macro/utility
+crates (`zbus_macros`, `zbus_utils`, `zruntime`) — a 31-insertion/
+21-deletion `Cargo.lock` diff, much smaller than BXD-033's notify-rust
+bump. Confirmed with `cargo check`: the full graph, including
+`tauri-plugin-notification`/`notify-rust` on the Linux backend, compiles
+clean.
+
+**Fix** — `cargo update -p zbus --precise 6.10.0` (`Cargo.lock` only; no
+manifest change, no `deny.toml` change — this is a real upgrade, not a
+reviewed exception).
+
+**Enforcing test** — `cargo deny check advisories licenses` reports
+`advisories ok, licenses ok` (was `advisories FAILED` on RUSTSEC-2026-0740);
+`cargo check` compiles without error.
+
 ---
 
 ## Fix order
