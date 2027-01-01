@@ -1501,6 +1501,45 @@ reviewed exception).
 `advisories ok, licenses ok` (was `advisories FAILED` on RUSTSEC-2026-0740);
 `cargo check` compiles without error.
 
+### BXD-035 — zbus RUSTSEC-2026-0752, a third real fix in four days
+**Severity:** LOW · **Control:** BXD-006/BXD-019's cargo advisory gate · **Status:** ✅ FIXED (real dependency bump, not an exception) · **Enforcing test:** `cargo deny check advisories licenses`
+
+**Evidence** — the 2027-01-01 `daily-security-audit.yml` run failed on the
+commit that merged BXD-034's `zbus 6.10.0` bump: `cargo deny check
+advisories` reported **RUSTSEC-2026-0752** against that same `zbus 6.10.0`
+— published after that merge, not a regression it introduced. Affected
+versions lock a service's object tree while waiting on an interface (e.g.
+to read its properties); if a method on that interface registers or
+unregisters an object at the same moment, both wait forever and the
+service answers no more calls until restarted. Only services that
+register/unregister/look up objects while answering calls are affected;
+on a system bus, any local user who can introspect such a service or read
+its properties can trigger the deadlock, root included.
+
+**Checked before fixing, not assumed** — the advisory names a real fix:
+`^5.19.3 OR >=6.12.0`. `cargo update -p zbus --precise 6.12.0` resolves
+cleanly (19 insertions/29 deletions in `Cargo.lock` — `zbus`,
+`zbus_macros`, `zbus_utils`, one now-unneeded `zocket` dependency
+removed). Confirmed with `cargo check`: the full graph, including
+`tauri-plugin-notification`/`notify-rust` on the Linux backend, compiles
+clean.
+
+This is the third `zbus` advisory in four days (BXD-033 → `6.9.0`, BXD-034
+→ `6.10.0`, this → `6.12.0`) — each one a genuinely new RustSec
+publication against whatever version the prior fix landed on, not a
+mistake in any prior fix. Worth watching on future audit runs: if this
+keeps happening, it may be worth re-evaluating whether `notify-rust`'s
+`zbus` backend is worth the churn against the Linux notification
+feature's value, but that's a product decision, not something to act on
+unilaterally here.
+
+**Fix** — `cargo update -p zbus --precise 6.12.0` (`Cargo.lock` only; no
+manifest or `deny.toml` change).
+
+**Enforcing test** — `cargo deny check advisories licenses` reports
+`advisories ok, licenses ok` (was `advisories FAILED` on RUSTSEC-2026-0752);
+`cargo check` compiles without error.
+
 ---
 
 ## Fix order
